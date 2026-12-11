@@ -1,0 +1,1010 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Tata Surya · 3D interaktif</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#04070d;color:#8fb0d0;
+    font:13px/1.45 ui-sans-serif,system-ui,sans-serif}
+  #hud{position:fixed;top:12px;left:14px;pointer-events:none;text-shadow:0 1px 3px #000}
+  #hud b{color:#e2eeff;letter-spacing:.02em}
+  #hud span{opacity:.7}
+  #info{position:fixed;left:14px;bottom:14px;padding:10px 14px;border-radius:10px;
+    background:rgba(10,17,28,.78);border:1px solid #1d2b3d;line-height:1.7;
+    backdrop-filter:blur(6px);width:262px;max-height:calc(100vh - 158px);overflow-y:auto;z-index:3}
+  #infoHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  #panelToggle{flex:none;padding:1px 8px;border-radius:6px;cursor:pointer;
+    background:#12202f;color:#a9c4de;border:1px solid #24384f;
+    font:600 11px/1.5 ui-sans-serif,system-ui,sans-serif}
+  #panelToggle:hover{background:#182b3d;border-color:#33506d;color:#e8f3ff}
+  #info.closed #pbody{display:none}
+  #info.closed{width:auto}
+  #info b{color:#e6f1ff;font-size:14px}
+  #info .k{color:#6d839c}
+  #pstat{display:block;margin-top:2px}
+  .hint{font-size:11px;color:#5c738c}
+  #reset{margin-top:9px;padding:6px 10px;border-radius:7px;cursor:pointer;
+    background:#12202f;color:#bcd6f2;border:1px solid #24384f;
+    font:600 12px ui-sans-serif,system-ui,sans-serif}
+  #reset:hover{background:#182b3d;border-color:#365a7d}
+  #reset:active{background:#0d1826}
+  #speed{display:flex;gap:6px;margin-top:8px}
+  #speed button{flex:1;padding:5px 0;border-radius:7px;cursor:pointer;
+    background:#0f1a27;color:#8fb0d0;border:1px solid #22344a;
+    font:600 12px ui-sans-serif,system-ui,sans-serif}
+  #speed button:hover{background:#17293c}
+  #speed button.on{background:#1d3a57;color:#e8f3ff;border-color:#3d6c99}
+  #mass{margin-top:9px;font-size:11px;color:#6d839c}
+  #mass input{width:100%;margin-top:3px;accent-color:#3d8fd6}
+  #mass b{color:#cfe4ff;font-weight:600}
+  #scenario{margin-top:10px;border-top:1px solid #1b2a3b;padding-top:9px}
+  #scenario>b{display:block;font-size:11px;color:#8fb0d0;margin-bottom:6px;font-weight:600}
+  #scen{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  #scen button{padding:6px 7px;border-radius:7px;cursor:pointer;text-align:left;
+    background:#0f1a27;color:#a9c4de;border:1px solid #22344a;
+    font:600 11px ui-sans-serif,system-ui,sans-serif}
+  #scen button:hover{background:#17293c}
+  #scen button.wide{grid-column:1 / -1;text-align:center}
+  #card{display:none;margin-top:7px;padding:8px 10px;border-left:2px solid #54e08a;
+    background:#0c1a14;border-radius:6px;font-size:11.5px;line-height:1.5;color:#b9dcc7}
+  #card button{margin-top:6px;padding:4px 9px;border-radius:6px;background:#12202f;
+    color:#bcd6f2;border:1px solid #24384f;cursor:pointer;
+    font:600 11px ui-sans-serif,system-ui,sans-serif}
+  #hzLabel,#linLabel{display:flex;align-items:center;gap:6px;margin-top:9px;font-size:11px;
+    color:#8fb0d0;cursor:pointer}
+  #hzLabel input,#linLabel input{accent-color:#54e08a}
+  .mk{position:fixed;transform:translate(-50%,-120%);padding:2px 7px;border-radius:5px;
+    background:rgba(8,15,24,.85);border:1px solid #2a4256;font-size:11px;white-space:nowrap;
+    display:none;pointer-events:none;text-shadow:0 1px 2px #000}
+  #mkp{color:#8cf0b4}
+  #mka{color:#f2c07a}
+  #speeds{position:fixed;top:12px;right:14px;width:212px;padding:9px 11px;border-radius:10px;
+    background:rgba(10,17,28,.78);border:1px solid #1d2b3d;backdrop-filter:blur(6px);z-index:3}
+  #speeds>b{display:block;font-size:11px;color:#cfe4ff;margin-bottom:5px;font-weight:600}
+  .srow{display:grid;grid-template-columns:58px 1fr 40px;align-items:center;gap:6px;margin:2px 0}
+  .srow .sn{font-size:10.5px;color:#8fb0d0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .srow .st{position:relative;height:5px;border-radius:3px;background:#16232f;overflow:hidden}
+  .srow .st i{display:block;height:100%;width:0;border-radius:3px;transition:width .12s linear}
+  .srow .st::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:#3d6c99}
+  .srow .sv{font-size:10.5px;color:#c9dcef;text-align:right;font-variant-numeric:tabular-nums}
+  .srow.off{opacity:.35}
+  #speeds .hint{display:block;margin-top:5px}
+  #speeds.nograv .st::after{display:none}
+</style>
+</head>
+<body>
+<div id="hud">
+  <b>Tata Surya</b><br />
+  <span id="clock">0 hari Bumi</span><br />
+  drag planet keluar/masuk orbit · nabrakkan = hancur · R reset · M menu<br />
+  <span>hijau = vektor kecepatan · biru = tarikan gravitasi</span><br />
+  <span>ukuran &amp; jarak tidak sesuai skala asli</span>
+</div>
+
+<div id="info">
+  <div id="infoHead">
+    <b id="pn">Bumi</b>
+    <button id="panelToggle" type="button" title="buka/tutup menu (M)">▾</button>
+  </div>
+  <div id="pbody">
+  <span class="k">jarak</span> <span id="pau">1.00</span><br />
+  <span class="hint">1 AU = jarak Bumi–Matahari ≈ 149,6 juta km</span><br />
+  <span class="k">1 putaran</span> <span id="pper">1.00</span><br />
+  <span class="k">suhu</span> <span id="ptemp">15</span><br />
+  <span class="k" title="tarikan gravitasi Matahari dibandingkan di Bumi">gravitasi</span> <span id="pg">1,00×</span><br />
+  <span id="pstat"></span>
+  <button id="reset" type="button">Reset orbit</button>
+  <div id="speed">
+    <button id="pause" type="button" title="jeda (Space)">❚❚</button>
+    <button data-speed="1" class="on" type="button">1x</button>
+    <button data-speed="2" type="button">2x</button>
+    <button data-speed="3" type="button">3x</button>
+    <button data-speed="4" type="button">4x</button>
+  </div>
+  <div id="mass">
+    <b>Massa Matahari</b> <span id="mval">×1,0</span>
+    <input id="msun" type="range" min="0.5" max="2" step="0.1" value="1" />
+  </div>
+  <div id="scenario">
+    <b>Skenario "Bagaimana Jika..."</b>
+    <div id="scen">
+      <button data-scen="heavy" type="button">Matahari 2× lebih berat</button>
+      <button data-scen="nograv" type="button">Gravitasi mati</button>
+      <button data-scen="slow" type="button">Planet kehilangan kecepatan</button>
+      <button data-scen="reset" class="wide" type="button">Normal / Reset</button>
+    </div>
+    <div id="card"></div>
+    <label id="hzLabel">
+      <input id="hz" type="checkbox" /> Tampilkan Zona Layak Huni
+    </label>
+    <label id="linLabel">
+      <input id="lin" type="checkbox" /> Skala asli (linear)
+    </label>
+  </div>
+  </div>
+</div>
+
+<div class="mk" id="mkp"></div>
+<div class="mk" id="mka"></div>
+
+<div id="speeds">
+  <b>Kecepatan planet (km/s)</b>
+  <div id="spdRows"></div>
+  <span class="hint" id="spdHint">garis biru = kecepatan edar 1×</span>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// name, colour, radius (km), semi-major axis (AU), period (tahun)
+const PLANETS = [
+  ['Merkurius', 0x9c8f85,   2440,  0.387,   0.241],
+  ['Venus',     0xd9b382,   6052,  0.723,   0.615],
+  ['Bumi',      0x3d7fd8,   6371,  1.000,   1.000],
+  ['Mars',      0xc1532a,   3390,  1.524,   1.881],
+  ['Jupiter',   0xc9a37a,  69911,  5.203,  11.862],
+  ['Saturnus',  0xe0c088,  58232,  9.537,  29.457],
+  ['Uranus',    0x8fd6dd,  25362, 19.190,  84.011],
+  ['Neptunus',  0x4a6fd8,  24622, 30.070, 164.79],
+];
+
+const size    = (km) => 0.4 * Math.pow(km / 6371, 0.4);         // Earth ≈ 0.40
+let linearScale = false;                                        // mode "skala asli (linear)"
+let autoLinear = false;                                         // linear dinyalakan otomatis oleh skenario
+const LIN_K   = 3;                                              // 1 AU = 3 unit pada skala linear
+const orbit   = (au) => linearScale ? LIN_K * au : 4.0 + 7.0 * Math.log(1 + au);
+const toAU    = (R)  => Math.max(0.02, linearScale ? R / LIN_K : Math.exp((R - 4.0) / 7.0) - 1);
+const sunMin  = () => linearScale ? 0.6 : 2.8;                  // batas dalam drag
+const HZ      = [0.95, 1.37];                                   // zona layak huni (AU) pada L = 1
+const MU      = 4 * Math.PI * Math.PI;                          // G·M_matahari, AU³/tahun²
+let sunMass   = 1;                                              // pengali massa Matahari
+const mu      = () => MU * sunMass;
+// luminositas ∝ M^3,5 → batas HZ ∝ √L, suhu ∝ L^0,25/√au
+const lum     = () => Math.pow(Math.max(0, sunMass), 3.5);
+const hzBounds = () => { const f = Math.sqrt(lum()); return [HZ[0] * f, HZ[1] * f]; };
+const YEAR_S  = 20;                                             // 1 tahun simulasi = 20 detik pada 1x
+const TRAIL_N = 260;                                            // titik maksimum jejak orbit
+const SUBSTEPS = 16;                                            // sub-langkah integrasi per frame
+let timeScale = 1;                                              // 1x · 2x · 3x · 4x
+let isPaused  = false;
+let simDays   = 0;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x04070d);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 1000);
+camera.position.set(0, 32, 54);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.minDistance = 2;
+controls.maxDistance = 260;
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.28));
+scene.add(new THREE.PointLight(0xfff0d6, 2.6, 0, 0));   // decay 0: tetap terang sampai Neptunus
+
+/* ---------- bintang ---------- */
+{
+  const n = 2600, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const r = 300 + Math.random() * 150;
+    const t = Math.random() * Math.PI * 2;
+    const p = Math.acos(2 * Math.random() - 1);
+    pos[i * 3]     = r * Math.sin(p) * Math.cos(t);
+    pos[i * 3 + 1] = r * Math.cos(p);
+    pos[i * 3 + 2] = r * Math.sin(p) * Math.sin(t);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({
+    color: 0xa8c8ff, size: 0.4, transparent: true, opacity: 0.85,
+    depthWrite: false, sizeAttenuation: true,
+  })));
+}
+
+/* ---------- matahari ---------- */
+const sun = new THREE.Mesh(
+  new THREE.SphereGeometry(1.9, 48, 32),
+  new THREE.MeshBasicMaterial({ color: 0xffc94d })
+);
+scene.add(sun);
+
+let sunGlow;
+{
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const ctx = c.getContext('2d');
+  const grad = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+  grad.addColorStop(0.00, 'rgba(255,225,150,1)');
+  grad.addColorStop(0.30, 'rgba(255,160,60,0.35)');
+  grad.addColorStop(1.00, 'rgba(255,120,20,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+  sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: new THREE.CanvasTexture(c), transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  }));
+  sunGlow.scale.set(11, 11, 1);
+  scene.add(sunGlow);
+}
+
+/* ---------- zona layak huni ---------- */
+const hzMesh = new THREE.Mesh(
+  new THREE.RingGeometry(1, 1.1, 128),
+  new THREE.MeshBasicMaterial({
+    color: 0x54e08a, transparent: true, opacity: 0.11,
+    side: THREE.DoubleSide, depthWrite: false,
+  })
+);
+hzMesh.rotation.x = -Math.PI / 2;
+hzMesh.position.y = 0.005;
+hzMesh.visible = false;
+scene.add(hzMesh);
+
+let hzOn = false;
+
+function updateHZ() {
+  const [inner, outer] = hzBounds();
+  hzMesh.geometry.dispose();
+  hzMesh.geometry = new THREE.RingGeometry(orbit(inner), orbit(outer), 128);
+  hzMesh.visible = hzOn && sunMass > 0.02;
+}
+
+/* ---------- label ---------- */
+function label(text) {
+  const c = document.createElement('canvas');
+  c.width = 320; c.height = 80;
+  const ctx = c.getContext('2d');
+  ctx.font = '600 38px ui-sans-serif,system-ui,sans-serif';
+  ctx.fillStyle = '#cfe4ff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 160, 40);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: tex, transparent: true, depthWrite: false,
+  }));
+  s.scale.set(2.6, 0.65, 1);
+  return s;
+}
+
+/* ---------- orbit line ---------- */
+function circlePts(R) {
+  const pts = [];
+  for (let i = 0; i <= 180; i++) {
+    const a = (i / 180) * Math.PI * 2;
+    pts.push(new THREE.Vector3(Math.cos(a) * R, 0, Math.sin(a) * R));
+  }
+  return pts;
+}
+
+/* ---------- planet ---------- */
+const bodies = [];
+
+for (const [name, color, km, au, period] of PLANETS) {
+  const r = size(km);
+  const R = orbit(au);
+
+  const line = new THREE.LineLoop(
+    new THREE.BufferGeometry().setFromPoints(circlePts(R)),
+    new THREE.LineBasicMaterial({ color: 0x2b3f5a, transparent: true, opacity: 0.55 })
+  );
+  scene.add(line);
+
+  const group = new THREE.Group();
+  scene.add(group);
+
+  const mesh = new THREE.Mesh(
+    new THREE.SphereGeometry(r, 32, 24),
+    new THREE.MeshStandardMaterial({
+      color, roughness: 0.85, metalness: 0.05,
+      emissive: color, emissiveIntensity: 0.05,
+    })
+  );
+  group.add(mesh);
+
+  if (name === 'Saturnus') {
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(r * 1.2, r * 2.1, 72),
+      new THREE.MeshBasicMaterial({
+        color: 0xd9c49a, side: THREE.DoubleSide,
+        transparent: true, opacity: 0.65,
+      })
+    );
+    ring.rotation.x = -Math.PI / 2 + 0.47;
+    group.add(ring);
+  }
+
+  const tag = label(name);
+  tag.position.y = r + 0.55;
+  group.add(tag);
+
+  const ang = (bodies.length / PLANETS.length) * Math.PI * 2;
+  const vCirc = Math.sqrt(mu() / au);
+  const body = {
+    name, mesh, group, line, r,
+    R, au, period,
+    pos: new THREE.Vector3(Math.cos(ang) * au, 0, Math.sin(ang) * au),      // AU
+    vel: new THREE.Vector3(-Math.sin(ang) * vCirc, 0, Math.cos(ang) * vCirc), // AU/tahun
+    dragging: false,
+    dead: false,
+    hitSun: false,
+    peri: null, apo: null,
+    home: { R, au, period },
+  };
+  group.position.set(Math.cos(ang) * R, 0, Math.sin(ang) * R);
+
+  // jejak orbit (jalur)
+  const trailGeo = new THREE.BufferGeometry();
+  trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL_N * 3), 3));
+  trailGeo.setDrawRange(0, 0);
+  const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({
+    color, transparent: true, opacity: 0.5, depthWrite: false,
+  }));
+  trail.frustumCulled = false;
+  scene.add(trail);
+
+  body.trail = trail;
+  body.trailPts = [];
+  body.trailArr = trailGeo.attributes.position.array;
+  mesh.userData.body = body;
+  bodies.push(body);
+}
+
+/* ---------- panel ---------- */
+const els = {
+  n: document.getElementById('pn'),
+  au: document.getElementById('pau'),
+  per: document.getElementById('pper'),
+  temp: document.getElementById('ptemp'),
+  g: document.getElementById('pg'),
+  stat: document.getElementById('pstat'),
+};
+let selected = bodies.find(b => b.name === 'Bumi');
+
+function tempOf(au) { return 288 * Math.pow(Math.max(0, sunMass), 0.875) / Math.sqrt(au); } // K
+
+function fmtDist(au) {
+  const km = au * 149.6;                              // juta km
+  const s = km >= 1000 ? (km / 1000).toFixed(1) + ' miliar km' : km.toFixed(1) + ' juta km';
+  return s.replace('.', ',');
+}
+
+function updatePanel() {
+  const b = selected;
+  if (b.dead) {
+    els.n.textContent = b.name;
+    els.au.textContent = els.per.textContent = els.temp.textContent = els.g.textContent = '—';
+    els.stat.textContent = 'Hancur — bertabrakan';
+    els.stat.style.color = '#ff5c6a';
+    return;
+  }
+  const T = tempOf(b.au);
+  els.n.textContent = b.name;
+  els.au.textContent = b.au.toFixed(2).replace('.', ',') + ' AU · ' + fmtDist(b.au);
+  els.per.textContent = !isFinite(b.period)
+    ? 'tidak kembali (lepas dari orbit)'
+    : b.period < 0.99
+      ? (b.period * 12).toFixed(1).replace('.', ',') + ' bln'
+      : b.period.toFixed(2).replace('.', ',') + ' thn';
+  els.temp.textContent = (T - 273.15).toFixed(0) + ' °C';
+
+  const g = sunMass / (b.au * b.au);                  // tarikan Matahari relatif di Bumi
+  els.g.textContent = (g >= 0.01 ? g.toFixed(2) : g.toPrecision(2)).replace('.', ',') + '× Bumi';
+
+  const [hz0, hz1] = hzBounds();                      // konstanta HZ yang sama dengan cincin
+  let msg, col;
+  if (b.au < hz0)          { msg = 'Terlalu panas — air mendidih, atmosfer bisa kabur'; col = '#ff7a5c'; }
+  else if (b.au <= hz1)    { msg = 'Zona layak huni — air bisa cair'; col = '#7ee3a4'; }
+  else if (b.au < hz1 * 2.9){ msg = 'Dingin — air membeku, tahun makin panjang'; col = '#8fc4ff'; }
+  else                     { msg = 'Beku total — cahaya Matahari lemah, orbit lambat'; col = '#7f9dc4'; }
+  els.stat.textContent = msg;
+  els.stat.style.color = col;
+  selected.line.material.color.setHex(0x63d3ff);
+  selected.line.material.opacity = 0.85;
+}
+
+/* ---------- drag ---------- */
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const hitPoint = new THREE.Vector3();
+let dragged = null;
+const el = renderer.domElement;
+
+function setPointer(e) {
+  pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(pointer, camera);
+}
+
+el.addEventListener('pointerdown', (e) => {
+  setPointer(e);
+  const hit = raycaster.intersectObjects(bodies.filter(b => !b.dead).map(b => b.mesh), false)[0];
+  if (!hit) return;
+  dragged = hit.object.userData.body;
+  dragged.dragging = true;
+  controls.enabled = false;
+  el.setPointerCapture(e.pointerId);
+  el.style.cursor = 'grabbing';
+  if (selected !== dragged) {
+    selected.line.material.color.setHex(0x2b3f5a);
+    selected.line.material.opacity = 0.55;
+    selected = dragged;
+    clearTracks();
+  }
+});
+
+el.addEventListener('pointermove', (e) => {
+  if (!dragged) return;
+  setPointer(e);
+  if (!raycaster.ray.intersectPlane(plane, hitPoint)) return;
+  const d = Math.hypot(hitPoint.x, hitPoint.z);
+  if (d < sunMin()) hitPoint.multiplyScalar(sunMin() / d);
+  dragged.group.position.set(hitPoint.x, 0, hitPoint.z);
+});
+
+el.addEventListener('pointerup', () => {
+  if (!dragged) return;
+  const b = dragged;
+  dragged = null;
+  b.dragging = false;
+  controls.enabled = true;
+  el.style.cursor = 'grab';
+
+  // orbit baru: kecepatan = kecepatan edar lingkaran di jarak itu (gravitasi Matahari)
+  b.R = Math.max(sunMin(), Math.hypot(b.group.position.x, b.group.position.z));
+  b.au = toAU(b.R);
+  b.period = Math.pow(b.au, 1.5) / Math.sqrt(sunMass);
+  const th = Math.atan2(b.group.position.z, b.group.position.x);
+  const vCirc = Math.sqrt(mu() / b.au);
+  b.pos.set(Math.cos(th) * b.au, 0, Math.sin(th) * b.au);
+  b.vel.set(-Math.sin(th) * vCirc, 0, Math.cos(th) * vCirc);
+  b.line.geometry.setFromPoints(circlePts(b.R));
+  clearTracks();
+  updatePanel();
+});
+
+el.style.cursor = 'grab';
+
+function resetOrbits() {
+  const n = bodies.length;
+  bodies.forEach((b, i) => {
+    b.R = orbit(b.home.au); b.au = b.home.au; b.period = b.home.period;
+    b.dead = false;
+    b.hitSun = false;
+    b.group.visible = true;
+    b.line.visible = true;
+    b.line.geometry.setFromPoints(circlePts(b.R));
+    // sebar sudut merata supaya reset tidak menumpuk planet di satu titik
+    const ang = (i / n) * Math.PI * 2;
+    const vCirc = Math.sqrt(mu() / b.au);
+    b.pos.set(Math.cos(ang) * b.au, 0, Math.sin(ang) * b.au);
+    b.vel.set(-Math.sin(ang) * vCirc, 0, Math.cos(ang) * vCirc);
+    b.group.position.set(Math.cos(ang) * b.R, 0, Math.sin(ang) * b.R);
+    b.trail.visible = true;
+    b.trailPts.length = 0;
+    b.trail.geometry.setDrawRange(0, 0);
+  });
+  simDays = 0;
+  clearTracks();
+  updatePanel();
+}
+
+document.getElementById('reset').addEventListener('click', resetOrbits);
+
+for (const btn of document.querySelectorAll('#speed button[data-speed]')) {
+  btn.addEventListener('click', () => {
+    timeScale = +btn.dataset.speed;
+    for (const b of document.querySelectorAll('#speed button[data-speed]')) b.classList.toggle('on', b === btn);
+  });
+}
+
+const pauseBtn = document.getElementById('pause');
+function setPaused(v) {
+  isPaused = v;
+  pauseBtn.textContent = v ? '▶' : '❚❚';
+  pauseBtn.classList.toggle('on', v);
+}
+pauseBtn.addEventListener('click', () => setPaused(!isPaused));
+
+/* ---------- buka/tutup panel ---------- */
+const info = document.getElementById('info');
+const panelToggle = document.getElementById('panelToggle');
+function setPanelOpen(open) {
+  info.classList.toggle('closed', !open);
+  panelToggle.textContent = open ? '▾' : '▸';
+  panelToggle.title = (open ? 'tutup' : 'buka') + ' menu (M)';
+}
+panelToggle.addEventListener('click', () => setPanelOpen(info.classList.contains('closed')));
+addEventListener('keydown', (e) => {
+  if (e.code === 'KeyM' && e.target.tagName !== 'INPUT') {
+    setPanelOpen(info.classList.contains('closed'));
+  }
+});
+addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && e.target.tagName !== 'INPUT') {
+    e.preventDefault();
+    setPaused(!isPaused);
+  }
+});
+
+const msun = document.getElementById('msun');
+const mval = document.getElementById('mval');
+msun.addEventListener('input', () => {
+  sunMass = +msun.value;
+  mval.textContent = '×' + sunMass.toFixed(1).replace('.', ',');
+  updateHZ();
+  clearTracks();
+  // massa ≤ 0,5: planet lebih cepat dari kecepatan lepas → kabur
+  if (sunMass <= 0.5) {
+    setCard('Gravitasi Matahari terlalu lemah, kecepatan planet melebihi kecepatan lepas, jadi planet kabur.', 'mass');
+  } else if (cardKind === 'mass') {
+    setCard('');
+  }
+  updatePanel();
+});
+
+/* ---------- skenario "bagaimana jika" ---------- */
+const card = document.getElementById('card');
+let cardKind = null;                    // 'heavy' | 'nograv' | 'slow' | 'mass' | 'crash'
+
+function setCard(html, kind = null) {
+  cardKind = html ? kind : null;
+  if (!html) { card.style.display = 'none'; card.innerHTML = ''; return; }
+  card.style.display = 'block';
+  card.innerHTML = html;
+}
+
+card.addEventListener('click', (e) => {
+  if (e.target.id === 'cardReset') scenario('reset');
+});
+
+function clearTracks() {
+  for (const b of bodies) { b.peri = null; b.apo = null; }
+}
+
+function syncMass() {
+  msun.disabled = sunMass <= 0;
+  msun.value = String(sunMass > 0 ? sunMass : 0.5);
+  mval.textContent = sunMass > 0
+    ? '×' + sunMass.toFixed(1).replace('.', ',')
+    : '×0 (mati)';
+  updateHZ();
+  clearTracks();
+  updatePanel();
+}
+
+function scenario(name) {
+  if (name === 'heavy') {
+    sunMass = 2;
+    syncMass();
+    setCard('Gravitasi berlipat ganda! Orbit bulat berubah lonjong, dan planet melesat super cepat saat dekat Matahari agar tidak jatuh.', 'heavy');
+  } else if (name === 'nograv') {
+    sunMass = 0;
+    syncMass();
+    // skala log bikin gerak lurus terlihat melengkung → linear otomatis
+    if (!linearScale) { autoLinear = true; setLinear(true); }
+    setCard('Tanpa gaya tarik gravitasi Matahari, planet akan bergerak lurus keluar dari Tata Surya (Hukum I Newton).', 'nograv');
+  } else if (name === 'slow') {
+    if (selected.dead) {
+      setCard('Planet yang dipilih sudah hancur — klik Normal / Reset dulu.', 'slow');
+      return;
+    }
+    selected.vel.multiplyScalar(0.1);
+    clearTracks();
+    setCard('Kecepatan ' + selected.name + ' dipotong jadi 10% — jauh di bawah kecepatan edar, planet menukik ke Matahari dan menabraknya kalau lintasannya cukup dekat.', 'slow');
+  } else {
+    sunMass = 1;
+    syncMass();
+    if (autoLinear) { setLinear(false); autoLinear = false; }
+    resetOrbits();
+    setCard('');
+  }
+}
+
+for (const btn of document.querySelectorAll('#scen button')) {
+  btn.addEventListener('click', () => scenario(btn.dataset.scen));
+}
+
+document.getElementById('hz').addEventListener('change', (e) => {
+  hzOn = e.target.checked;
+  updateHZ();
+});
+
+/* ---------- skala asli (linear) ---------- */
+const lin = document.getElementById('lin');
+
+function applyScale() {
+  for (const b of bodies) {
+    b.R = orbit(b.au);
+    const th = Math.atan2(b.pos.z, b.pos.x);
+    b.group.position.set(Math.cos(th) * b.R, 0, Math.sin(th) * b.R);
+    b.line.geometry.setFromPoints(circlePts(b.R));
+    b.trailPts.length = 0;
+    b.trail.geometry.setDrawRange(0, 0);
+  }
+  updateHZ();
+  updateArrows();
+  updateMarkers();
+}
+
+function setLinear(on) {
+  linearScale = on;
+  lin.checked = on;
+  sun.scale.setScalar(on ? 0.25 : 1);
+  sunGlow.scale.set(on ? 3 : 11, on ? 3 : 11, 1);
+  applyScale();
+  updatePanel();
+}
+
+lin.addEventListener('change', () => { autoLinear = false; setLinear(lin.checked); });
+
+addEventListener('keydown', (e) => {
+  if (e.key === 'r' || e.key === 'R') resetOrbits();
+});
+
+/* ---------- efek tabrakan ---------- */
+const bursts = [];
+
+function impact(pos, big = false) {
+  const n = big ? 180 : 70;
+  const arr = new Float32Array(n * 3);
+  const vel = [];
+  for (let i = 0; i < n; i++) {
+    const dir = new THREE.Vector3(
+      Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5
+    ).normalize().multiplyScalar(2 + Math.random() * 6);
+    vel.push(dir);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({
+    color: 0xffc06a, size: big ? 0.45 : 0.3, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  }));
+  pts.position.copy(pos);
+  scene.add(pts);
+
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.8, 1.0, 48),
+    new THREE.MeshBasicMaterial({
+      color: 0xffd08a, transparent: true, opacity: 0.9,
+      side: THREE.DoubleSide, depthWrite: false,
+    })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.copy(pos);
+  scene.add(ring);
+
+  bursts.push({ pts, arr, vel, ring, life: 0, dur: big ? 1.8 : 1.0, baseSize: big ? 0.45 : 0.3 });
+}
+
+function stepBursts(dt) {
+  for (let i = bursts.length - 1; i >= 0; i--) {
+    const b = bursts[i];
+    b.life += dt;
+    const k = b.life / b.dur;
+    if (k >= 1) {
+      scene.remove(b.pts, b.ring);
+      b.pts.geometry.dispose(); b.pts.material.dispose();
+      b.ring.geometry.dispose(); b.ring.material.dispose();
+      bursts.splice(i, 1);
+      continue;
+    }
+    for (let j = 0; j < b.vel.length; j++) {
+      b.arr[j * 3]     += b.vel[j].x * dt;
+      b.arr[j * 3 + 1] += b.vel[j].y * dt;
+      b.arr[j * 3 + 2] += b.vel[j].z * dt;
+    }
+    b.pts.geometry.attributes.position.needsUpdate = true;
+    b.pts.material.opacity = 1 - k;
+    b.pts.material.size = b.baseSize * (1 - k * 0.6);
+    b.ring.scale.setScalar(1 + k * 7);
+    b.ring.material.opacity = 0.9 * (1 - k);
+  }
+}
+
+/* ---------- hancur ---------- */
+function crashSun(b) {
+  impact(b.group.position.clone(), true);
+  destroy(b);
+  setCard('Planet menabrak Matahari! <button id="cardReset" type="button">Reset orbit</button>', 'crash');
+  updatePanel();
+}
+
+function destroy(b) {
+  if (b.dead) return;
+  b.dead = true;
+  b.group.visible = false;
+  b.line.visible = false;
+  b.trail.visible = false;
+  if (dragged === b) {
+    dragged = null;
+    b.dragging = false;
+    controls.enabled = true;
+    el.style.cursor = 'grab';
+  }
+}
+
+/* ---------- animate ---------- */
+const clock = new THREE.Clock();
+let panelTick = 0;
+updatePanel();
+
+/* ---------- gravitasi ---------- */
+// Newton: a = −μ·r̂/r², μ = G·M_matahari. Planet lain diabaikan (Matahari 99,86% massa).
+// Integrasi velocity-Verlet, waktu dalam tahun, posisi dalam AU.
+function stepGravity(h) {
+  for (const b of bodies) {
+    if (b.dead || b.dragging || b.hitSun) continue;
+    const r2 = b.pos.x * b.pos.x + b.pos.z * b.pos.z;
+    const r  = Math.sqrt(r2);
+    const g  = -mu() / (r2 * r);
+    b.vel.x += g * b.pos.x * h * 0.5;
+    b.vel.z += g * b.pos.z * h * 0.5;
+    b.pos.x += b.vel.x * h;
+    b.pos.z += b.vel.z * h;
+    if (sunMass > 0 && b.pos.x * b.pos.x + b.pos.z * b.pos.z < 0.03 * 0.03) {
+      b.hitSun = true;
+      continue;
+    }
+    const r2b = b.pos.x * b.pos.x + b.pos.z * b.pos.z;
+    const rb  = Math.sqrt(r2b);
+    const gb  = -mu() / (r2b * rb);
+    b.vel.x += gb * b.pos.x * h * 0.5;
+    b.vel.z += gb * b.pos.z * h * 0.5;
+  }
+}
+
+/* ---------- jejak & vektor ---------- */
+const clockEl = document.getElementById('clock');
+const velArrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 1, 0x62e07a, 0.45, 0.25);
+const forceArrow = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(), 1, 0x5aa9ff, 0.45, 0.25);
+scene.add(velArrow, forceArrow);
+const tmpDir = new THREE.Vector3();
+
+function pushTrail(b) {
+  const p = b.group.position;
+  const pts = b.trailPts;
+  const last = pts[pts.length - 1];
+  if (last && (last.x - p.x) ** 2 + (last.z - p.z) ** 2 < 0.0036) return;
+  pts.push({ x: p.x, z: p.z });
+  if (pts.length > TRAIL_N) pts.shift();
+  for (let i = 0; i < pts.length; i++) {
+    b.trailArr[i * 3] = pts[i].x;
+    b.trailArr[i * 3 + 1] = 0.01;
+    b.trailArr[i * 3 + 2] = pts[i].z;
+  }
+  b.trail.geometry.attributes.position.needsUpdate = true;
+  b.trail.geometry.setDrawRange(0, pts.length);
+}
+
+function updateArrows() {
+  const b = selected;
+  const show = !b.dead;
+  velArrow.visible = show;
+  forceArrow.visible = show && sunMass > 0;      // tanpa gravitasi: panah biru disembunyikan
+  if (!show) return;
+
+  const p = b.group.position;
+  const v = Math.hypot(b.vel.x, b.vel.z);           // kecepatan sesaat (AU/tahun)
+  velArrow.position.copy(p);
+  velArrow.setDirection(tmpDir.set(b.vel.x, 0, b.vel.z).normalize());
+  // panjang ∝ |v|: memanjang di perihelion, memendek di aphelion
+  velArrow.setLength(THREE.MathUtils.clamp(v * 0.30, 0.25, 14), 0.45, 0.25);
+
+  if (sunMass <= 0) return;
+
+  const aMag = mu() / (b.au * b.au);                // ∝ 1/r²
+  forceArrow.position.copy(p);
+  forceArrow.setDirection(tmpDir.set(-b.pos.x, 0, -b.pos.z).normalize());
+  // panjang ∝ 1/r²: makin dekat Matahari makin panjang
+  forceArrow.setLength(THREE.MathUtils.clamp(aMag * 0.03, 0.25, 24), 0.45, 0.25);
+}
+
+/* ---------- penanda perihelion / aphelion ---------- */
+const periDot = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), new THREE.MeshBasicMaterial({ color: 0x7ee3a4 }));
+const apoDot = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), new THREE.MeshBasicMaterial({ color: 0xf0b070 }));
+periDot.visible = apoDot.visible = false;
+scene.add(periDot, apoDot);
+const mkp = document.getElementById('mkp');
+const mka = document.getElementById('mka');
+const markV = new THREE.Vector3();
+const AU_KMS = 4.7405;                        // 1 AU/tahun → km/s
+
+function placeMark(pt, dot, el, caption) {
+  const Rr = orbit(pt.au);
+  markV.set(Math.cos(pt.th) * Rr, 0.03, Math.sin(pt.th) * Rr).project(camera);
+  dot.position.set(Math.cos(pt.th) * Rr, 0.03, Math.sin(pt.th) * Rr);
+  if (markV.z > 1) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  el.style.left = ((markV.x * 0.5 + 0.5) * innerWidth) + 'px';
+  el.style.top = ((-markV.y * 0.5 + 0.5) * innerHeight) + 'px';
+  el.textContent = caption + ' · ' + (pt.v * AU_KMS).toFixed(1).replace('.', ',') + ' km/s';
+}
+
+function updateMarkers() {
+  const b = selected;
+  const ecc = b.peri && b.apo ? (b.apo.au - b.peri.au) / b.apo.au : 0;
+  const show = !b.dead && !b.dragging && ecc > 0.02;
+  periDot.visible = apoDot.visible = show;
+  if (!show) { mkp.style.display = mka.style.display = 'none'; return; }
+  placeMark(b.peri, periDot, mkp, 'Terdekat & Tercepat');
+  placeMark(b.apo, apoDot, mka, 'Terjauh & Terlambat');
+}
+
+/* ---------- bar kecepatan tiap planet ---------- */
+const spdRows = [];
+const spdBox = document.getElementById('speeds');
+const spdHint = document.getElementById('spdHint');
+let spdNoGrav = null;
+
+function initSpeedBars() {
+  const box = document.getElementById('spdRows');
+  for (const b of bodies) {
+    const row = document.createElement('div');
+    row.className = 'srow';
+    const nm = document.createElement('span');
+    nm.className = 'sn';
+    nm.textContent = b.name;
+    const tr = document.createElement('span');
+    tr.className = 'st';
+    const fi = document.createElement('i');
+    fi.style.background = '#' + b.mesh.material.color.getHexString();
+    tr.append(fi);
+    const sv = document.createElement('span');
+    sv.className = 'sv';
+    sv.textContent = '—';
+    row.append(nm, tr, sv);
+    box.append(row);
+    spdRows.push({ b, fi, sv, row });
+  }
+}
+
+// skala bar: 50% = kecepatan edar lingkaran di jarak itu, 100% = 2× edar
+function updateSpeedBars() {
+  const noGrav = sunMass <= 0;
+  if (noGrav !== spdNoGrav) {
+    spdNoGrav = noGrav;
+    spdBox.classList.toggle('nograv', noGrav);
+    spdHint.textContent = noGrav
+      ? 'tanpa gravitasi — tidak ada acuan kecepatan edar'
+      : 'garis biru = kecepatan edar 1×';
+  }
+
+  for (const r of spdRows) {
+    const b = r.b;
+    if (b.dead) {
+      r.fi.style.width = '0%';
+      r.sv.textContent = '—';
+      r.row.classList.add('off');
+      continue;
+    }
+    r.row.classList.remove('off');
+    const v = Math.hypot(b.vel.x, b.vel.z) * AU_KMS;
+    const vCirc = noGrav ? 0 : Math.sqrt(mu() / b.au) * AU_KMS;
+    const pct = vCirc > 0 ? Math.min(100, (v / vCirc) * 50) : 0;
+    r.fi.style.width = pct.toFixed(1) + '%';
+    r.sv.textContent = v.toFixed(1).replace('.', ',');
+  }
+}
+
+initSpeedBars();
+updateSpeedBars();
+
+function update(dt) {
+  sun.rotation.y += dt * 0.05;
+
+  const yrs = (dt * timeScale) / YEAR_S;
+  simDays += yrs * 365.25;
+  // sub-stepping tetap 16x per frame: akurasi stabil walau massa 2x / kecepatan 4x
+  const steps = SUBSTEPS;
+  const h = yrs / steps;
+  for (let s = 0; s < steps; s++) stepGravity(h);
+
+  for (const b of bodies) {
+    if (b.dead) continue;
+    if (b.hitSun) { b.hitSun = false; crashSun(b); continue; }   // terdeteksi di sub-langkah
+    if (!b.dragging) {
+      b.au = Math.hypot(b.pos.x, b.pos.z);
+      b.R = orbit(b.au);
+      // Kepler III dari energi orbit; inv ≤ 0 = orbit lepas (hiperbola/parabola)
+      if (sunMass > 0) {
+        const v2 = b.vel.x * b.vel.x + b.vel.z * b.vel.z;
+        const inv = 2 / b.au - v2 / mu();
+        b.period = inv > 0 ? Math.pow(1 / inv, 1.5) / Math.sqrt(sunMass) : Infinity;
+      } else {
+        b.period = Infinity;                    // tanpa gravitasi: tidak pernah kembali
+      }
+      const th = Math.atan2(b.pos.z, b.pos.x);
+      b.group.position.set(Math.cos(th) * b.R, 0, Math.sin(th) * b.R);
+      pushTrail(b);
+
+      // lacak titik terdekat/terjauh planet yang dipilih
+      if (b === selected) {
+        const v = Math.hypot(b.vel.x, b.vel.z);
+        if (!b.peri || b.au < b.peri.au) b.peri = { au: b.au, th, v };
+        if (!b.apo || b.au > b.apo.au) b.apo = { au: b.au, th, v };
+      }
+    }
+    b.mesh.rotation.y += dt * 0.4;
+  }
+
+  updateArrows();
+  updateMarkers();
+  updateSpeedBars();
+  clockEl.textContent = Math.floor(simDays) + ' hari Bumi';
+  if (++panelTick % 8 === 0) updatePanel();
+
+  // tabrakan planet: hanya saat pengguna menyeret planet ke planet lain.
+  // (orbit elips 2× massa saling memotong; tabrakan otomatis bikin planet mati
+  //  padahal yang mau ditunjukkan cuma bentuk elipsnya)
+  if (dragged) {
+    for (let i = 0; i < bodies.length; i++) {
+      for (let j = i + 1; j < bodies.length; j++) {
+        const A = bodies[i], B = bodies[j];
+        if (A.dead || B.dead) continue;
+        const min = (A.r + B.r) * 0.4;
+        if (A.group.position.distanceTo(B.group.position) >= min) continue;
+
+        impact(A.group.position.clone().lerp(B.group.position, 0.5), true);
+        destroy(A);
+        destroy(B);
+        updatePanel();
+      }
+    }
+  }
+
+  stepBursts(dt);
+}
+
+/* ---------- loop ---------- */
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (!isPaused) update(dt);
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+frame();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+window.__solar = {
+  bodies, camera, scene, sun, bursts, update,
+  speed: () => timeScale,
+  state: () => ({ sunMass, simDays, isPaused, timeScale, linearScale }),
+  setMass: (v) => {
+    sunMass = v;
+    msun.value = String(v);
+    mval.textContent = '×' + v.toFixed(1).replace('.', ',');
+    updateHZ();
+    updatePanel();
+  },
+  setLinear,
+  linear: () => linearScale,
+  hzBounds,
+  arrows: { velArrow, forceArrow },
+};
+</script>
+</body>
+</html>
